@@ -5,7 +5,7 @@ import Employee, { LeaveDetail } from "../modals/employee";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
 import User from "../modals/user";
-import { hashPassword } from "../utils/auth.helper";
+import { hashPassword, generateTempPassword } from "../utils/auth.helper";
 import {
 	createNotification,
 	createNotificationByRole,
@@ -74,12 +74,9 @@ export const createEmployee = async (req: Request, res: Response) => {
 		);
 	}
 
-	const splitName = name.split(" ");
-	const firstName = splitName[0];
-
-	const password = `${firstName}@123`;
-
-	const encryptedPassword = hashPassword(password);
+	// Generate a cryptographically random temporary password
+	const tempPassword = generateTempPassword();
+	const encryptedPassword = await hashPassword(tempPassword);
 
 	// Create if same email exist or not
 	let existingUser = await User.findOne({ email });
@@ -131,14 +128,34 @@ export const createEmployee = async (req: Request, res: Response) => {
 
 	await createLeaveDetails(userEmployee._id);
 
-	createNotificationByRole({
+	// Email the new employee their temporary credentials
+	const credentialsEmail = `
+<div style="font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9;">
+  <h2>Welcome to NextOfficeFlow, ${name}!</h2>
+  <p>Your account has been created. Use the credentials below to log in:</p>
+  <table style="border-collapse: collapse; margin: 16px 0;">
+    <tr>
+      <td style="padding: 8px; font-weight: bold;">Email:</td>
+      <td style="padding: 8px;">${email}</td>
+    </tr>
+    <tr>
+      <td style="padding: 8px; font-weight: bold;">Temporary Password:</td>
+      <td style="padding: 8px; font-family: monospace; font-size: 18px;">${tempPassword}</td>
+    </tr>
+  </table>
+  <p style="color: #d32f2f;"><strong>Please change your password after your first login.</strong></p>
+</div>`;
+
+	sentEmail(email, credentialsEmail, "Your NextOfficeFlow Account Credentials");
+
+	await createNotificationByRole({
 		message: `New employee added: <strong>${name}</strong>`,
 		role: "admin",
 		link: "/employee",
 		type: "employee",
 	});
 
-	createNotification({
+	await createNotification({
 		message: `Welcome to NextOfficeFlow: <strong>${name}</strong>`,
 		link: "/employee/my-profile",
 		type: "employee",
@@ -213,7 +230,7 @@ export const deleteEmployee = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Employee Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const employeeDelete = await Employee.findByIdAndRemove(employeeId);
+	const employeeDelete = await Employee.findByIdAndDelete(employeeId);
 
 	if (!employeeDelete) {
 		throw new customAPIErrors("Employee not found", StatusCodes.NOT_FOUND);
@@ -436,44 +453,46 @@ export const notifyAdminAndHRAboutEmployeeEndDates = async () => {
 	oneDayFromNow.setDate(oneDayFromNow.getDate() + 1);
 	oneDayFromNow.setHours(0, 0, 0, 0);
 
-	employees.forEach(async (employee) => {
-		const employeeEndDate = new Date(employee.endDate);
-		employeeEndDate.setHours(0, 0, 0, 0);
+	await Promise.all(
+		employees.map(async (employee) => {
+			const employeeEndDate = new Date(employee.endDate);
+			employeeEndDate.setHours(0, 0, 0, 0);
 
-		if (employeeEndDate.getTime() === oneMonthFromNow.getTime()) {
-			createNotificationByRole({
-				message: `Employee with name ${employee.name} is ending their term in one month`,
-				role: "admin",
-				link: `/employee`,
-				type: "employee",
-			});
+			if (employeeEndDate.getTime() === oneMonthFromNow.getTime()) {
+				await createNotificationByRole({
+					message: `Employee with name ${employee.name} is ending their term in one month`,
+					role: "admin",
+					link: `/employee`,
+					type: "employee",
+				});
 
-			createNotificationByRole({
-				message: `Employee with name ${employee.name} is ending their term in one month`,
-				role: "HR",
-				link: `/employee`,
-				type: "employee",
-			});
+				await createNotificationByRole({
+					message: `Employee with name ${employee.name} is ending their term in one month`,
+					role: "HR",
+					link: `/employee`,
+					type: "employee",
+				});
 
-			console.log(`One-month notification sent for employee ${employee.name}`);
-		}
+				console.log(`One-month notification sent for employee ${employee.name}`);
+			}
 
-		if (employeeEndDate.getTime() === oneDayFromNow.getTime()) {
-			createNotificationByRole({
-				message: `Employee with name ${employee.name} is ending their term in one day`,
-				role: "admin",
-				link: `/employee`,
-				type: "employee",
-			});
+			if (employeeEndDate.getTime() === oneDayFromNow.getTime()) {
+				await createNotificationByRole({
+					message: `Employee with name ${employee.name} is ending their term in one day`,
+					role: "admin",
+					link: `/employee`,
+					type: "employee",
+				});
 
-			createNotificationByRole({
-				message: `Employee with name ${employee.name} is ending their term in one day`,
-				role: "HR",
-				link: `/employee`,
-				type: "employee",
-			});
+				await createNotificationByRole({
+					message: `Employee with name ${employee.name} is ending their term in one day`,
+					role: "HR",
+					link: `/employee`,
+					type: "employee",
+				});
 
-			console.log(`One-day notification sent for employee ${employee.name}`);
-		}
-	});
+				console.log(`One-day notification sent for employee ${employee.name}`);
+			}
+		})
+	);
 };

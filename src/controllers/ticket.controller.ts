@@ -125,7 +125,7 @@ export const getOneTicket = async (req: Request, res: Response) => {
 			},
 		});
 	if (!ticket) {
-		throw new customAPIErrors("Project not found", StatusCodes.NOT_FOUND);
+		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}
 	res.status(StatusCodes.OK).json({ ticket });
 };
@@ -148,7 +148,7 @@ export const updateTicket = async (req: Request, res: Response) => {
 	const ticket = await Ticket.findById(ticketId).populate("attachments");
 
 	if (!ticket) {
-		throw new customAPIErrors("Project not found", StatusCodes.NOT_FOUND);
+		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}
 
 	if (role === "employee" && detail.status) {
@@ -170,7 +170,7 @@ export const updateTicket = async (req: Request, res: Response) => {
 	const notPopulateTicket = await Ticket.findById(ticketId);
 
 	if (!notPopulateTicket) {
-		throw new customAPIErrors("Project not found", StatusCodes.NOT_FOUND);
+		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}
 
 	if (attachments) {
@@ -247,9 +247,9 @@ export const updateTicket = async (req: Request, res: Response) => {
 
 export const deleteTicket = async (req: Request, res: Response) => {
 	const { ticketId } = req.params;
-	const ticket = await Ticket.findByIdAndRemove(ticketId);
+	const ticket = await Ticket.findByIdAndDelete(ticketId);
 	if (!ticket) {
-		throw new customAPIErrors("Project not found", StatusCodes.NOT_FOUND);
+		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}
 
 	// create notification to reporterId
@@ -298,7 +298,7 @@ export const updateGrading = async (req: Request, res: Response) => {
 		}
 	);
 	if (!ticket) {
-		throw new customAPIErrors("Project not found", StatusCodes.NOT_FOUND);
+		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}
 
 	// create notification to assigneeId
@@ -338,43 +338,42 @@ export const autoNotifyAdminAndAssigneeAboutDueTicketsOneWeekBefore =
 		const oneWeekBeforeNow = new Date();
 		oneWeekBeforeNow.setDate(oneWeekBeforeNow.getDate() + 7);
 
-		tickets.forEach(async (ticket) => {
-			const ticketDueDate = new Date(ticket.dueDate);
+		await Promise.all(
+			tickets.map(async (ticket) => {
+				const ticketDueDate = new Date(ticket.dueDate);
 
-			if (
-				ticketDueDate < oneWeekBeforeNow &&
-				ticketDueDate >= new Date() &&
-				ticket.status !== "Overdue"
-			) {
-				// Notify admin
-				createNotificationByRole({
-					message: `Ticket with title ${ticket.title} is due in one week`,
-					role: "admin",
-					link: `/ticket/${ticket._id}`,
-					type: "ticket",
-				});
-
-				// Notify assignees
-				const users = [];
-				if (ticket.assigneeId) {
-					users.push(ticket.assigneeId);
-				}
-				if (ticket.reporterId) {
-					users.push(ticket.reporterId);
-				}
-
-				users.forEach((userId: any) => {
-					createNotification({
+				if (
+					ticketDueDate < oneWeekBeforeNow &&
+					ticketDueDate >= new Date() &&
+					ticket.status !== "Overdue"
+				) {
+					// Notify admin
+					await createNotificationByRole({
 						message: `Ticket with title ${ticket.title} is due in one week`,
-						role: "employee",
-						link: `/ticket`,
+						role: "admin",
+						link: `/ticket/${ticket._id}`,
 						type: "ticket",
-						userId: userId,
 					});
-				});
-				console.log("Notification sent for ticket", ticket.title);
-			}
-		});
+
+					// Notify assignee and reporter
+					const users: any[] = [];
+					if (ticket.assigneeId) users.push(ticket.assigneeId);
+					if (ticket.reporterId) users.push(ticket.reporterId);
+
+					await Promise.all(
+						users.map((userId) =>
+							createNotification({
+								message: `Ticket with title ${ticket.title} is due in one week`,
+								link: `/ticket`,
+								type: "ticket",
+								userId,
+							})
+						)
+					);
+					console.log("Notification sent for ticket", ticket.title);
+				}
+			})
+		);
 	};
 
 export const autoNotifyAdminAndAssigneeAboutOverdueTickets = async () => {
@@ -384,54 +383,52 @@ export const autoNotifyAdminAndAssigneeAboutOverdueTickets = async () => {
 		throw new customAPIErrors(`No tickets found`, StatusCodes.NOT_FOUND);
 	}
 
-	tickets.forEach(async (ticket) => {
-		if (
-			new Date(ticket.dueDate) < new Date() &&
-			ticket.status !== "Overdue" &&
-			ticket.status !== "Cancelled"
-		) {
-			// Notify admin
-			createNotificationByRole({
-				message: `Ticket with title ${ticket.title} is overdue`,
-				role: "admin",
-				link: `/ticket`,
-				type: "ticket",
-			});
-
-			// Notify assignees
-			const users = [];
-
-			if (ticket.assigneeId) {
-				users.push(ticket.assigneeId);
-			}
-			if (ticket.reporterId) {
-				users.push(ticket.reporterId);
-			}
-
-			users.forEach((userId: any) => {
-				createNotification({
+	await Promise.all(
+		tickets.map(async (ticket) => {
+			if (
+				new Date(ticket.dueDate) < new Date() &&
+				ticket.status !== "Overdue" &&
+				ticket.status !== "Cancelled"
+			) {
+				// Notify admin
+				await createNotificationByRole({
 					message: `Ticket with title ${ticket.title} is overdue`,
-					role: "employee",
+					role: "admin",
 					link: `/ticket`,
 					type: "ticket",
-					userId: userId,
 				});
-			});
 
-			// Update ticket status to "overdue"
-			const updatedTicket = await Ticket.findByIdAndUpdate(ticket._id, {
-				status: "Overdue",
-			});
+				// Notify assignee and reporter
+				const users: any[] = [];
+				if (ticket.assigneeId) users.push(ticket.assigneeId);
+				if (ticket.reporterId) users.push(ticket.reporterId);
 
-			if (!updatedTicket) {
-				throw new customAPIErrors(
-					`No ticket found with id: ${ticket._id}`,
-					StatusCodes.NOT_FOUND
+				await Promise.all(
+					users.map((userId) =>
+						createNotification({
+							message: `Ticket with title ${ticket.title} is overdue`,
+							link: `/ticket`,
+							type: "ticket",
+							userId,
+						})
+					)
+				);
+
+				// Update ticket status to "Overdue"
+				const updatedTicket = await Ticket.findByIdAndUpdate(ticket._id, {
+					status: "Overdue",
+				});
+
+				if (!updatedTicket) {
+					throw new customAPIErrors(
+						`No ticket found with id: ${ticket._id}`,
+						StatusCodes.NOT_FOUND
+					);
+				}
+				console.log(
+					`Notification sent and status updated for ticket ${ticket.title}`
 				);
 			}
-			console.log(
-				`Notification sent and status updated for ticket ${ticket.title}`
-			);
-		}
-	});
+		})
+	);
 };

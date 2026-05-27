@@ -205,7 +205,7 @@ export const deleteProject = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Project Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const project = await Project.findByIdAndRemove(projectId);
+	const project = await Project.findByIdAndDelete(projectId);
 
 	if (!project) {
 		throw new customAPIErrors(
@@ -214,13 +214,13 @@ export const deleteProject = async (req: Request, res: Response) => {
 		);
 	}
 
-	const comments = await Comment.deleteMany({ projectId });
+	// Delete all associated comments and attachments
+	await Comment.deleteMany({ projectId });
+	await Attachment.deleteMany({ projectId });
 
-	const attachments = await Attachment.deleteMany({ projectId });
-
-	// create notification for all project managers
-	createNotificationByRole({
-		message: `Project: ${projectId} was deleted`,
+	// Notify admins
+	await createNotificationByRole({
+		message: `Project: ${project.title} was deleted`,
 		role: "admin",
 		link: `/project`,
 		type: "project",
@@ -365,7 +365,7 @@ export const removeAttachmentFromProject = async (
 		);
 	}
 
-	const attachment = await Attachment.findByIdAndRemove(attachmentId);
+	const attachment = await Attachment.findByIdAndDelete(attachmentId);
 
 	if (!attachment) {
 		throw new customAPIErrors(
@@ -506,42 +506,46 @@ export const autoNotifyPMAdminAndAssigneeEmployeeAboutDueProject = async () => {
 		throw new customAPIErrors(`No project found`, StatusCodes.NOT_FOUND);
 	}
 
-	projects.forEach(async (project) => {
-		if (
-			new Date(project.endDate) < new Date() &&
-			project.status !== "overdue" &&
-			project.status !== "cancelled"
-		) {
-			createNotificationByRole({
-				message: `Project with title ${project.title} is overdue`,
-				role: "admin",
-				link: `/project/${project._id}`,
-				type: "project",
-			});
-
-			const users = project.assigneeId || [];
-
-			users.forEach((userId: any) => {
-				createNotification({
+	await Promise.all(
+		projects.map(async (project) => {
+			if (
+				new Date(project.endDate) < new Date() &&
+				project.status !== "overdue" &&
+				project.status !== "cancelled"
+			) {
+				await createNotificationByRole({
 					message: `Project with title ${project.title} is overdue`,
-					role: "employee",
+					role: "admin",
 					link: `/project/${project._id}`,
 					type: "project",
-					userId: userId,
 				});
-			});
-			const updateProject = await Project.findByIdAndUpdate(project._id, {
-				status: "overdue",
-			});
 
-			if (!updateProject) {
-				throw new customAPIErrors(
-					`No project found with id: ${project._id}`,
-					StatusCodes.NOT_FOUND
+				const users = project.assigneeId || [];
+
+				await Promise.all(
+					users.map((userId: any) =>
+						createNotification({
+							message: `Project with title ${project.title} is overdue`,
+							link: `/project/${project._id}`,
+							type: "project",
+							userId,
+						})
+					)
 				);
+
+				const updatedProject = await Project.findByIdAndUpdate(project._id, {
+					status: "overdue",
+				});
+
+				if (!updatedProject) {
+					throw new customAPIErrors(
+						`No project found with id: ${project._id}`,
+						StatusCodes.NOT_FOUND
+					);
+				}
 			}
-		}
-	});
+		})
+	);
 };
 
 export const autoNotifyPMAdminAndAssigneeEmployeeAboutDueProjectOneWeekBefore =
@@ -555,31 +559,34 @@ export const autoNotifyPMAdminAndAssigneeEmployeeAboutDueProjectOneWeekBefore =
 		const oneWeekBeforeNow = new Date();
 		oneWeekBeforeNow.setDate(oneWeekBeforeNow.getDate() + 7);
 
-		projects.forEach(async (project) => {
-			const projectEndDate = new Date(project.endDate);
-			if (
-				projectEndDate < oneWeekBeforeNow &&
-				projectEndDate >= new Date() &&
-				project.status !== "overdue"
-			) {
-				createNotificationByRole({
-					message: `Project with title ${project.title} is due in one week`,
-					role: "admin",
-					link: `/project/${project._id}`,
-					type: "project",
-				});
-
-				const users = project.assigneeId || [];
-
-				users.forEach((userId: any) => {
-					createNotification({
+		await Promise.all(
+			projects.map(async (project) => {
+				const projectEndDate = new Date(project.endDate);
+				if (
+					projectEndDate < oneWeekBeforeNow &&
+					projectEndDate >= new Date() &&
+					project.status !== "overdue"
+				) {
+					await createNotificationByRole({
 						message: `Project with title ${project.title} is due in one week`,
-						role: "employee",
+						role: "admin",
 						link: `/project/${project._id}`,
 						type: "project",
-						userId: userId,
 					});
-				});
-			}
-		});
+
+					const users = project.assigneeId || [];
+
+					await Promise.all(
+						users.map((userId: any) =>
+							createNotification({
+								message: `Project with title ${project.title} is due in one week`,
+								link: `/project/${project._id}`,
+								type: "project",
+								userId,
+							})
+						)
+					);
+				}
+			})
+		);
 	};

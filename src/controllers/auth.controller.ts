@@ -15,6 +15,7 @@ import { jwtDecode } from "jwt-decode";
 import { generatePin, sentEmail } from "../utils/mailTransporter";
 import axios from "axios";
 import Employee from "../modals/employee";
+import { PIN_EXPIRY_MS } from "../constants/time";
 
 export const login = async (req: Request, res: Response) => {
 	const { email, password } = req.body;
@@ -41,7 +42,7 @@ export const login = async (req: Request, res: Response) => {
 		const pin = generatePin();
 
 		// pin expire date
-		const expirationTime = new Date().getTime() + 130000;
+		const expirationTime = new Date().getTime() + PIN_EXPIRY_MS;
 
 		const updateUser = await User.findOneAndUpdate(
 			{ email },
@@ -122,7 +123,7 @@ export const register = async (req: Request, res: Response) => {
 			StatusCodes.BAD_REQUEST
 		);
 	}
-	const EncryptedPassword = hashPassword(password);
+	const EncryptedPassword = await hashPassword(password);
 
 	const user = await User.create({ email, password: EncryptedPassword, role });
 
@@ -174,7 +175,7 @@ export const getUserInfo = async (req: Request, res: Response) => {
 	const employeeDetails = await Employee.findOne({ userId: user.userId });
 
 	const response = {
-		...details._doc,
+		...details.toObject(),
 		employeeName: employeeDetails?.name,
 		employeePic: employeeDetails?.profilePicture,
 		employeePosition: employeeDetails?.position,
@@ -256,20 +257,10 @@ export const changePassword = async (req: Request, res: Response) => {
 		);
 	}
 
-	const EncryptedPassword = hashPassword(newPassword);
+	const EncryptedPassword = await hashPassword(newPassword);
 
-	const updateUser = await User.findOneAndUpdate(
-		{ _id: userId },
-		{
-			$set: {
-				password: EncryptedPassword,
-			},
-		}
-	);
-
-	if (!updateUser) {
-		throw new customAPIErrors("User not found", StatusCodes.BAD_REQUEST);
-	}
+	user.password = EncryptedPassword;
+	await user.save();
 
 	res.status(StatusCodes.OK).json({ message: "Password changed successfully" });
 };
@@ -290,7 +281,7 @@ export const forgetPassword = async (req: Request, res: Response) => {
 	const pin = generatePin();
 
 	// pin expire date
-	const expirationTime = new Date().getTime() + 130000;
+	const expirationTime = new Date().getTime() + PIN_EXPIRY_MS;
 
 	const updateUser = await User.findOneAndUpdate(
 		{ email },
@@ -383,7 +374,7 @@ export const resetPassword = async (req: Request, res: Response) => {
 			StatusCodes.BAD_REQUEST
 		);
 
-	const EncryptedPassword = hashPassword(password);
+	const EncryptedPassword = await hashPassword(password);
 
 	user.password = EncryptedPassword;
 	user.isFirstTimePasswordChange = true;

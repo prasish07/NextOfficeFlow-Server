@@ -16,10 +16,11 @@ import {
 	authorizePermission,
 	validateToken,
 } from "../middleware/auth.middleware";
+import { authLimiter, pinLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
-router.post("/user/login", login);
+router.post("/user/login", authLimiter, login);
 // router.post("/user/logout", validateToken, logout);
 router.post("/user/register", register);
 router.post("/user/sign-out", validateToken, signOut);
@@ -38,14 +39,14 @@ router.post("/oauth/google", googleOauthHandler);
 
 router.get("/user/info", validateToken, getUserInfo);
 
-router.post("/user/verification", singleUserVerification);
+router.post("/user/verification", pinLimiter, singleUserVerification);
 
 router.post("/user/changePassword", validateToken, changePassword);
 
-router.post("/user/sentCode/resetPassword", forgetPassword);
+router.post("/user/sentCode/resetPassword", authLimiter, forgetPassword);
 
 router.post("/user/resetPassword", resetPassword);
 
-router.post("/user/resetPassword/verify", verifyPin);
+router.post("/user/resetPassword/verify", pinLimiter, verifyPin);
 
 export default router;
