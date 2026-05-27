@@ -127,7 +127,7 @@ export const register = async (req: Request, res: Response) => {
 
 	const user = await User.create({ email, password: EncryptedPassword, role });
 
-	res.status(StatusCodes.CREATED).json({ msg: "User created" });
+	res.status(StatusCodes.CREATED).json({ message: "User created successfully" });
 };
 
 export const googleOauthHandler = async (req: Request, res: Response) => {

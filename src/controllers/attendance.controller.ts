@@ -582,35 +582,48 @@ export const markAbsentEmployeesForToday = async () => {
 			(employee: any) => employee.userId.role === "employee"
 		);
 
+		// Build start/end of TODAY (midnight boundaries) for the date query
+		const startOfToday = new Date(
+			currentDay.getFullYear(),
+			currentDay.getMonth(),
+			currentDay.getDate()
+		);
+		const startOfTomorrow = new Date(
+			currentDay.getFullYear(),
+			currentDay.getMonth(),
+			currentDay.getDate() + 1
+		);
+
 		// Iterate through each employee and check if they have a check-in for today
 		await Promise.all(
 			allEmployees.map(async (employee) => {
 				const employeeCheckInRecord = await Attendance.findOne({
-					userId: employee.userId,
+					userId: (employee.userId as any)._id ?? employee.userId,
 					date: {
-						$gte: new Date(currentDay),
-						$lt: new Date(
-							new Date(currentDay).setDate(new Date(currentDay).getDate() + 1)
-						),
+						$gte: startOfToday,
+						$lt: startOfTomorrow,
 					},
 				});
 
 				if (!employeeCheckInRecord) {
+					// Safely extract the userId (handles both populated and non-populated)
+					const userId = (employee.userId as any)?._id ?? employee.userId;
+
 					// If no check-in record, mark the employee as absent
 					const attendance = new Attendance({
-						userId: employee.userId,
-						date: new Date(currentDay),
+						userId,
+						date: startOfToday,
 						status: "absent",
 					});
 
 					await attendance.save();
 
 					// Send a notification to the employee
-					createNotification({
+					await createNotification({
 						message: `You have been marked as absent for today. Please contact your manager if this is a mistake.`,
 						link: `/employee/my-profile`,
 						type: "attendance",
-						userId: employee.userId,
+						userId,
 					});
 				}
 			})

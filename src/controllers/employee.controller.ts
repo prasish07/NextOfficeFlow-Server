@@ -321,7 +321,7 @@ export const getUserInformation = async (req: Request, res: Response) => {
 		return res.status(StatusCodes.OK).json({
 			message: "User found",
 			data: {
-				...userInfo._doc,
+				...userInfo.toObject(),
 				totalPaidLeaveTaken: leaveDetail.totalPaidLeaveTaken,
 				availableLeaves: leaveDetail.availableLeaves,
 				leavesTaken: leaveDetail.leavesTaken,
