@@ -1,3 +1,4 @@
+import logger from "./utils/logger";
 import express from "express";
 import "express-async-errors";
 import { DbConnect } from "./db/DbConnect.js";
@@ -58,26 +59,26 @@ app.use(notFound);
 app.use(errorHandler);
 
 cron.schedule("0 22 * * *", async () => {
-	console.log("Running cron job at 10 pm every day");
+	logger.info("Running cron job at 10 pm every day");
 	try {
 		await markAbsentEmployeesForToday();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
 cron.schedule("44 1 * * *", async () => {
-	console.log("Running cron job at 1 am on 1st January every year");
+	logger.info("Running cron job at 1 am on 1st January every year");
 	try {
 		await createLeaveDetailEveryYear();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
 // Cron to notify about project/ticket/employee
 cron.schedule("59 23 * * *", async () => {
-	console.log("Running cron job to check project/ticket/employee status");
+	logger.info("Running cron job to check project/ticket/employee status");
 	try {
 		await autoNotifyPMAdminAndAssigneeEmployeeAboutDueProject();
 		await autoNotifyPMAdminAndAssigneeEmployeeAboutDueProjectOneWeekBefore();
@@ -85,7 +86,7 @@ cron.schedule("59 23 * * *", async () => {
 		await autoNotifyAdminAndAssigneeAboutOverdueTickets();
 		await autoNotifyAdminAndAssigneeAboutDueTicketsOneWeekBefore();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
@@ -94,10 +95,10 @@ const start = async () => {
 		// connecting to database
 		await DbConnect(config.mongo.url);
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 	app.listen(port, () => {
-		console.log(`Server is running on port ${port}`);
+		logger.info(`Server is running on port ${port}`);
 	});
 };
 

@@ -1,8 +1,8 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Notification from "../modals/notification";
-import User from "../modals/user";
+import Notification from "../models/notification";
+import User from "../models/user";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
 import { createNotificationAll } from "../utils/notification.helper";
 

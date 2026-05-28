@@ -1,5 +1,5 @@
-import Notification from "../modals/notification";
-import User from "../modals/user";
+import Notification from "../models/notification";
+import User from "../models/user";
 
 interface NotificationProps {
 	message: string;

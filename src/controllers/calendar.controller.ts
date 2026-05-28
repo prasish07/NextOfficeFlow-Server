@@ -1,11 +1,12 @@
+import logger from "../utils/logger";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import CalendarEvent from "../modals/calender";
-import Notification from "../modals/notification";
+import User from "../models/user";
+import CalendarEvent from "../models/calendar";
+import Notification from "../models/notification";
 import { createNotificationAll } from "../utils/notification.helper";
 import { dateFormatter } from "../utils/helper";
 
@@ -38,7 +39,7 @@ export const createEvent = async (req: Request, res: Response) => {
 			event,
 		});
 	} catch (error) {
-		console.error("Error creating event:", error);
+		logger.error("Error creating event:", error);
 		return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
 			error: "Internal Server Error",
 		});
@@ -182,7 +183,7 @@ export const getAllEventsUpcomingTwoMonths = async (
 			events,
 		});
 	} catch (error) {
-		console.error("Error fetching events:", error);
+		logger.error("Error fetching events:", error);
 		res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
 			error: "Internal Server Error",
 		});

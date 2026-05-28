@@ -1,9 +1,7 @@
-import { Router, Request, Response } from "express";
-
-import {
-	authorizePermission,
-	validateToken,
-} from "../middleware/auth.middleware";
+import { Router } from "express";
+import { authorizePermission, validateToken } from "../middleware/auth.middleware";
+import { validate } from "../middleware/validate";
+import { CreateRequestSchema, UpdateRequestSchema } from "../validators/request.validator";
 
 const router = Router();
 
@@ -20,7 +18,7 @@ import {
 
 router
 	.route("/request")
-	.post(validateToken, createRequest)
+	.post(validateToken, validate(CreateRequestSchema), createRequest)
 	.get(validateToken, getRequests);
 
 router

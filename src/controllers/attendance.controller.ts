@@ -1,10 +1,11 @@
+import logger from "../utils/logger";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import Attendance from "../modals/attendance";
-import Employee from "../modals/employee";
+import User from "../models/user";
+import Attendance from "../models/attendance";
+import Employee from "../models/employee";
 import { createNotification } from "../utils/notification.helper";
 import {
 	OFFICE_START_HOUR,
@@ -571,7 +572,7 @@ export const markAbsentEmployeesForToday = async () => {
 		const dayOfWeek = currentDay.getDay();
 
 		if (dayOfWeek === 0 || dayOfWeek === 6) {
-			console.log("It is a weekend. Skipping making absent for today");
+			logger.info("It is a weekend. Skipping making absent for today");
 			return;
 		}
 
@@ -629,7 +630,7 @@ export const markAbsentEmployeesForToday = async () => {
 			})
 		);
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 };
 

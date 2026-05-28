@@ -1,13 +1,13 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Project from "../modals/project";
-import Comment from "../modals/comment";
-import Attachment from "../modals/attachment";
+import Project from "../models/project";
+import Comment from "../models/comment";
+import Attachment from "../models/attachment";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import Ticket from "../modals/ticket";
+import User from "../models/user";
+import Ticket from "../models/ticket";
 
 export const createAttachment = async (req: Request, res: Response) => {
 	const body = req.body;

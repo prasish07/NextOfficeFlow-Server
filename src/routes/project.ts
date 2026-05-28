@@ -1,8 +1,12 @@
 import { Router, Request, Response } from "express";
+import { authorizePermission, validateToken } from "../middleware/auth.middleware";
+import { validate } from "../middleware/validate";
 import {
-	authorizePermission,
-	validateToken,
-} from "../middleware/auth.middleware";
+	CreateProjectSchema,
+	UpdateProjectSchema,
+	LinkGitHubSchema,
+	AddAssigneeSchema,
+} from "../validators/project.validator";
 import {
 	createProject,
 	updateProject,
@@ -27,6 +31,7 @@ router
 	.post(
 		validateToken,
 		authorizePermission("project manager", "admin"),
+		validate(CreateProjectSchema),
 		createProject
 	)
 	.get(

@@ -4,10 +4,10 @@
  * — all DB operations complete and errors surface properly.
  */
 import "../__tests__/setup";
-import Notification from "../modals/notification";
-import User from "../modals/user";
-import Employee from "../modals/employee";
-import Attendance from "../modals/attendance";
+import Notification from "../models/notification";
+import User from "../models/user";
+import Employee from "../models/employee";
+import Attendance from "../models/attendance";
 import { markAbsentEmployeesForToday } from "../controllers/attendance.controller";
 
 // Helper to get start of today

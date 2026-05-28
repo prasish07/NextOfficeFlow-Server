@@ -5,8 +5,8 @@ import {
 	createNotificationByRole,
 	createNotificationAll,
 } from "../utils/notification.helper";
-import Notification from "../modals/notification";
-import User from "../modals/user";
+import Notification from "../models/notification";
+import User from "../models/user";
 
 describe("notification.helper", () => {
 	const createTestUser = async (role = "employee") => {

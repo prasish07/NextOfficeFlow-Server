@@ -1,10 +1,11 @@
+import logger from "../utils/logger";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Employee, { LeaveDetail } from "../modals/employee";
+import Employee, { LeaveDetail } from "../models/employee";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
+import User from "../models/user";
 import { hashPassword, generateTempPassword } from "../utils/auth.helper";
 import {
 	createNotification,
@@ -473,7 +474,7 @@ export const notifyAdminAndHRAboutEmployeeEndDates = async () => {
 					type: "employee",
 				});
 
-				console.log(`One-month notification sent for employee ${employee.name}`);
+				logger.info(`One-month notification sent for employee ${employee.name}`);
 			}
 
 			if (employeeEndDate.getTime() === oneDayFromNow.getTime()) {
@@ -491,7 +492,7 @@ export const notifyAdminAndHRAboutEmployeeEndDates = async () => {
 					type: "employee",
 				});
 
-				console.log(`One-day notification sent for employee ${employee.name}`);
+				logger.info(`One-day notification sent for employee ${employee.name}`);
 			}
 		})
 	);

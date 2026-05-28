@@ -1,19 +1,21 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Project, { IProject } from "../modals/project";
-import Comment from "../modals/comment";
-import Attachment from "../modals/attachment";
+import Project, { IProject } from "../models/project";
+import Comment from "../models/comment";
+import Attachment from "../models/attachment";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
+import User from "../models/user";
 import {
 	createNotification,
 	createNotificationByRole,
 } from "../utils/notification.helper";
-import Employee from "../modals/employee";
+import Employee from "../models/employee";
 import axios from "axios";
-import { CREATE_REPO } from "../contants/conts";
+import { CREATE_REPO } from "../constants/consts";
+import { getProjectStatusCountService } from "../services/project.service";
+import { sendSuccess } from "../utils/response";
 
 export const createProject = async (req: Request, res: Response) => {
 	const body = req.body;
@@ -229,42 +231,10 @@ export const deleteProject = async (req: Request, res: Response) => {
 	res.status(StatusCodes.OK).json({ project });
 };
 
+/** Uses MongoDB aggregation instead of loading all projects (PER-006 fix) */
 export const getProjectStatusCount = async (req: Request, res: Response) => {
-	const projects = await Project.find();
-
-	if (!projects) {
-		throw new customAPIErrors(`No project found`, StatusCodes.NOT_FOUND);
-	}
-	let toDo = 0;
-	let onGoing = 0;
-	let completed = 0;
-	let overDue = 0;
-	let cancel = 0;
-	let total = projects.length;
-
-	projects.forEach((project) => {
-		if (project.status === "To-Do") {
-			toDo++;
-		} else if (project.status === "in-progress") {
-			onGoing++;
-		} else if (project.status === "completed") {
-			completed++;
-		} else if (project.status === "cancelled") {
-			cancel++;
-		}
-		if (new Date(project.endDate) < new Date()) {
-			overDue++;
-		}
-	});
-
-	return res.status(StatusCodes.OK).json({
-		toDo,
-		total,
-		completed,
-		onGoing,
-		overDue,
-		cancel,
-	});
+	const counts = await getProjectStatusCountService();
+	return sendSuccess(res, counts, "Project counts retrieved");
 };
 
 export const addAssigneeToProject = async (req: Request, res: Response) => {

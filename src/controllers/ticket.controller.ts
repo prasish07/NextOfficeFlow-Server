@@ -1,13 +1,14 @@
+import logger from "../utils/logger";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Project from "../modals/project";
-import Comment from "../modals/comment";
-import Attachment from "../modals/attachment";
+import Project from "../models/project";
+import Comment from "../models/comment";
+import Attachment from "../models/attachment";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import Ticket from "../modals/ticket";
+import User from "../models/user";
+import Ticket from "../models/ticket";
 import {
 	createNotification,
 	createNotificationByRole,
@@ -370,7 +371,7 @@ export const autoNotifyAdminAndAssigneeAboutDueTicketsOneWeekBefore =
 							})
 						)
 					);
-					console.log("Notification sent for ticket", ticket.title);
+					logger.info("Notification sent for ticket", ticket.title);
 				}
 			})
 		);
@@ -425,7 +426,7 @@ export const autoNotifyAdminAndAssigneeAboutOverdueTickets = async () => {
 						StatusCodes.NOT_FOUND
 					);
 				}
-				console.log(
+				logger.info(
 					`Notification sent and status updated for ticket ${ticket.title}`
 				);
 			}

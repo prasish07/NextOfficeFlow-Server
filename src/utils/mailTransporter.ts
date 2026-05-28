@@ -1,3 +1,4 @@
+import logger from "./logger";
 import { StatusCodes } from "http-status-codes";
 import customAPIErrors from "../errors/customError";
 import nodemailer from "nodemailer";
@@ -38,7 +39,7 @@ const sentEmail = async (
 		};
 		await transporter.sendMail(mailOptions);
 	} catch (error) {
-		console.error("Error sending email:", error);
+		logger.error("Error sending email:", error);
 		throw new customAPIErrors(
 			"Error sending email",
 			StatusCodes.INTERNAL_SERVER_ERROR
@@ -61,7 +62,7 @@ const sentEmailFrom = async (
 		};
 		await transporter.sendMail(mailOptions);
 	} catch (error) {
-		console.error("Error sending email:", error);
+		logger.error("Error sending email:", error);
 		throw new customAPIErrors(
 			"Error sending email",
 			StatusCodes.INTERNAL_SERVER_ERROR
@@ -72,5 +73,23 @@ const sentEmailFrom = async (
 const generatePin = (): number => {
 	return Math.floor(100000 + Math.random() * 900000);
 };
+
+/**
+ * Reusable PIN email HTML template.
+ * Eliminates the duplicate HTML strings that used to live in auth.controller.ts.
+ *
+ * @param pin   - The PIN to display
+ * @param purpose - e.g. "verify your email" | "change your password"
+ */
+export const buildPinEmail = (pin: number | string, purpose: string): string => `
+<div style="font-family: Arial, sans-serif; background-color: #f2f2f2; padding: 20px;">
+  <h2 style="color: #333;">Hello,</h2>
+  <p style="color: #333;">Please use the following PIN to ${purpose}:</p>
+  <div style="display: inline-block; background-color: #3498db; color: #fff; padding: 10px 20px; border-radius: 5px; margin-bottom: 20px;">
+    <h3 style="margin: 0; font-size: 24px; font-weight: bold;">${pin}</h3>
+  </div>
+  <p style="color: #333;">If you did not request this, please ignore this email.</p>
+  <p style="color: #333;">Thank you!</p>
+</div>`;
 
 export { sentEmail, generatePin, sentEmailFrom };
