@@ -269,3 +269,37 @@ Quick summary:
 - N+1 queries in attendance/request controllers (see wisdom/04-performance.md)
 - Synchronous bcrypt (see wisdom/01-security.md)
 - Default employee password is predictable (see wisdom/01-security.md)
+
+---
+
+## Updated Architecture (post-refactor)
+
+> ⚠️ The folder map in the Folder & File Map section above is outdated.
+> Below is the current structure after the major refactor.
+
+```
+src/
+├── controllers/   # THIN — delegate to services/, only handle HTTP
+├── services/      # Business logic layer (auth, employee, project)
+├── validators/    # Zod schemas for all request bodies
+├── types/         # TypeScript union types (UserRole, ProjectStatus, etc.)
+├── models/        # Mongoose models (was modals/ — renamed)
+├── constants/     # Named constants (time.ts, consts.ts)
+├── middleware/    # auth, validate, rateLimiter, errorHandler, notFound
+├── routes/        # Express routers (validation wired in here)
+└── utils/         # logger (Winston), response helpers, auth helpers, mail
+```
+
+### New files since initial CLAUDE.md:
+- `src/services/auth.service.ts` — all auth business logic
+- `src/services/employee.service.ts` — employee CRUD logic
+- `src/services/project.service.ts` — project logic + MongoDB aggregation
+- `src/validators/*.validator.ts` — Zod schemas (auth, employee, project, ticket, request)
+- `src/types/api.ts` — ApiResponse, status union types
+- `src/types/roles.ts` — UserRole union type + ROLES constants
+- `src/types/express.d.ts` — Express Request augmentation
+- `src/middleware/validate.ts` — validate(schema) middleware
+- `src/middleware/rateLimiter.ts` — authLimiter + pinLimiter
+- `src/utils/logger.ts` — Winston structured logger
+- `src/utils/response.ts` — sendSuccess(), sendCreated() helpers
+- `src/constants/time.ts` — OFFICE_START_HOUR, OFFICE_END_HOUR, PIN_EXPIRY_MS, etc.
