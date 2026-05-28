@@ -248,7 +248,7 @@ export const updateTicket = async (req: Request, res: Response) => {
 
 export const deleteTicket = async (req: Request, res: Response) => {
 	const { ticketId } = req.params;
-	const ticket = await Ticket.findByIdAndDelete(ticketId);
+	const ticket = await Ticket.findOneAndDelete({ _id: ticketId }) as any;
 	if (!ticket) {
 		throw new customAPIErrors("Ticket not found", StatusCodes.NOT_FOUND);
 	}

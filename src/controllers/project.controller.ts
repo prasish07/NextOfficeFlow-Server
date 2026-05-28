@@ -207,7 +207,7 @@ export const deleteProject = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Project Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const project = await Project.findByIdAndDelete(projectId);
+	const project = await Project.findOneAndDelete({ _id: projectId }) as any;
 
 	if (!project) {
 		throw new customAPIErrors(
@@ -335,7 +335,7 @@ export const removeAttachmentFromProject = async (
 		);
 	}
 
-	const attachment = await Attachment.findByIdAndDelete(attachmentId);
+	const attachment = await Attachment.findOneAndDelete({ _id: attachmentId });
 
 	if (!attachment) {
 		throw new customAPIErrors(

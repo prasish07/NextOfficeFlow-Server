@@ -15,7 +15,7 @@ export const CreateLeaveRequestSchema = baseRequestSchema.extend({
 
 export const CreateAllowanceRequestSchema = baseRequestSchema.extend({
 	requestType: z.literal("allowance"),
-	amount: z.number({ coerce: true }).positive("Amount must be positive"),
+	amount: z.number().positive("Amount must be positive"),
 	reason: z.string().min(1, "Reason is required"),
 });
 

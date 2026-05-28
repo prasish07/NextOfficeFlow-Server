@@ -1,8 +1,8 @@
 /**
- * Augment Express Request so req.user is available throughout
- * without casting to CustomerRequestInterface every time.
+ * Augment Express Request so req.user is available without casting.
+ * This matches the shape set in auth.middleware.ts validateToken.
  */
-import { UserRole } from "./roles";
+import type { UserRole } from "./roles";
 
 declare global {
 	namespace Express {

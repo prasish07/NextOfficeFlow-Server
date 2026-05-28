@@ -2,16 +2,21 @@ import { Request, Response, NextFunction } from "express";
 import customAPIErrors from "../errors/customError";
 import { StatusCodes } from "http-status-codes";
 import { verifyToken } from "../utils/auth.helper";
+import type { UserRole } from "../types/roles";
 
-export interface CustomerRequestInterface extends Request {
-	user: userProps;
-}
-
-export interface userProps {
+export interface UserProps {
 	userId: string;
-	role: string;
+	role: UserRole;
 	iat: number;
 	exp: number;
+	token?: string; // forwarded JWT for inter-service calls
+}
+
+/** @deprecated use UserProps */
+export type userProps = UserProps;
+
+export interface CustomerRequestInterface extends Request {
+	user: UserProps;
 }
 
 export const validateToken = async (
@@ -19,36 +24,31 @@ export const validateToken = async (
 	res: Response,
 	next: NextFunction
 ) => {
-	const token =
+	const rawToken =
 		req.signedCookies.token || req.headers.authorization?.split(" ")[1];
 
-	if (!token) {
+	if (!rawToken) {
 		return next(
-			new customAPIErrors(
-				"Please login to access this route",
-				StatusCodes.UNAUTHORIZED
-			)
+			new customAPIErrors("Please login to access this route", StatusCodes.UNAUTHORIZED)
 		);
 	}
 	try {
-		const payload = verifyToken(token) as userProps;
-
-		(req as CustomerRequestInterface).user = payload;
+		const payload = verifyToken(rawToken) as UserProps;
+		// Forward the raw token so inter-service calls can re-use it
+		(req as CustomerRequestInterface).user = { ...payload, token: rawToken };
 		next();
 	} catch (error: any) {
 		if (error.name === "TokenExpiredError") {
-			return next(
-				new customAPIErrors("Token has expired", StatusCodes.UNAUTHORIZED)
-			);
+			return next(new customAPIErrors("Token has expired", StatusCodes.UNAUTHORIZED));
 		}
 		return next(new customAPIErrors("Invalid token", StatusCodes.UNAUTHORIZED));
 	}
 };
 
-export const authorizePermission = (...role: string[]) => {
+export const authorizePermission = (...roles: string[]) => {
 	return (req: Request, res: Response, next: NextFunction) => {
 		const user = (req as CustomerRequestInterface).user;
-		if (!role.includes(user.role)) {
+		if (!roles.includes(user.role)) {
 			return next(
 				new customAPIErrors(
 					"You do not have permission to access this route",
@@ -59,5 +59,3 @@ export const authorizePermission = (...role: string[]) => {
 		next();
 	};
 };
-
-export const lockUser = () => {};

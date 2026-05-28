@@ -74,7 +74,7 @@ export const updateProjectService = async (projectId: string, projectInfo: any) 
 };
 
 export const deleteProjectService = async (projectId: string) => {
-	const project = await Project.findByIdAndDelete(projectId);
+	const project = await Project.findOneAndDelete({ _id: projectId }) as any;
 	if (!project) {
 		throw new customAPIErrors(`No project found with id: ${projectId}`, StatusCodes.NOT_FOUND);
 	}

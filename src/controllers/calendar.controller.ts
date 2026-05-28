@@ -102,7 +102,7 @@ export const updateEvent = async (req: Request, res: Response) => {
 
 export const deleteEvent = async (req: Request, res: Response) => {
 	const { eventId } = req.params;
-	const event = await CalendarEvent.findByIdAndDelete(eventId);
+	const event = await CalendarEvent.findOneAndDelete({ _id: eventId }) as any | null;
 	if (!event) {
 		throw new customAPIErrors(
 			`Event with id ${eventId} not found`,

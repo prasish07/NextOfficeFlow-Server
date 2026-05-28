@@ -6,7 +6,7 @@ export const CreateEmployeeSchema = z.object({
 	department: z.string().min(1, "Department is required"),
 	email: z.string().email("Invalid email format"),
 	role: z.enum(["admin", "HR", "employee", "project manager"]).default("employee"),
-	salary: z.number({ coerce: true }).positive("Salary must be positive"),
+	salary: z.number().positive("Salary must be positive"),
 	startDate: z.string().datetime({ offset: true }).or(z.string().date()),
 	endDate: z.string().datetime({ offset: true }).or(z.string().date()),
 	from: z.string().min(1, "From time is required"),

@@ -63,19 +63,12 @@ export const markAllAsRead = async (req: Request, res: Response) => {
 export const createNotification = async (req: Request, res: Response) => {
 	const { userId, message, link, type } = req.body;
 
-	const notification = await createNotificationAll({
+	await createNotificationAll({
 		userId,
 		message,
 		link,
 		type,
 	});
-
-	if (!notification) {
-		throw new customAPIErrors(
-			"Notification not created",
-			StatusCodes.BAD_REQUEST
-		);
-	}
 
 	return res.status(StatusCodes.OK).json({ message: "Notification created" });
 };

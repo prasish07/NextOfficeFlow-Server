@@ -231,13 +231,13 @@ export const deleteEmployee = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Employee Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const employeeDelete = await Employee.findByIdAndDelete(employeeId);
+	const employeeDelete = await Employee.findOneAndDelete({ _id: employeeId }) as any;
 
 	if (!employeeDelete) {
 		throw new customAPIErrors("Employee not found", StatusCodes.NOT_FOUND);
 	}
 
-	const userDelete = await User.findByIdAndDelete(employeeDelete.userId);
+	const userDelete = await User.findOneAndDelete({ _id: employeeDelete.userId });
 
 	if (!userDelete) {
 		throw new customAPIErrors("User not found", StatusCodes.NOT_FOUND);

@@ -4,7 +4,7 @@ export const CreateTicketSchema = z.object({
 	title: z.string().min(1, "Title is required"),
 	dueDate: z.string().min(1, "Due date is required"),
 	estimatedTime: z
-		.number({ coerce: true })
+		.number()
 		.min(0, "Estimated time cannot be negative"),
 	type: z.enum(["Bug", "Feature", "Task", "Improvement"]).optional(),
 	description: z.string().optional(),

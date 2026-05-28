@@ -6,7 +6,7 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
 import axios from "axios";
-import { createToken } from "../utils/auth.helper";
+import { createToken, hashPassword } from "../utils/auth.helper";
 import User from "../models/user";
 import customAPIErrors from "../errors/customError";
 import {
@@ -36,7 +36,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 	if (userExists) {
 		throw new customAPIErrors("User already exists with this email", StatusCodes.BAD_REQUEST);
 	}
-	const { hashPassword } = await import("../utils/auth.helper");
+	
 	const encryptedPassword = await hashPassword(password);
 	await User.create({ email, password: encryptedPassword, role });
 	res.status(StatusCodes.CREATED).json({ message: "User created successfully" });

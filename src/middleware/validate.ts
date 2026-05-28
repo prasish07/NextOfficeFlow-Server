@@ -1,17 +1,8 @@
 /**
  * Zod request validation middleware.
- *
- * Usage in routes:
- *   import { validate } from "@/middleware/validate";
- *   import { LoginSchema } from "@/validators/auth.validator";
- *
- *   router.post("/login", validate(LoginSchema), login);
- *
- * The middleware validates req.body against the schema.
- * On failure it returns 400 with a structured error list.
  */
 import { Request, Response, NextFunction } from "express";
-import { ZodSchema, ZodError } from "zod";
+import { ZodSchema } from "zod";
 import { StatusCodes } from "http-status-codes";
 
 export const validate =
@@ -20,8 +11,10 @@ export const validate =
 		const result = schema.safeParse(req.body);
 
 		if (!result.success) {
-			const errors = (result.error as ZodError).errors.map((e) => ({
-				field: e.path.join("."),
+			// Zod v4 uses .issues, v3 uses .errors — support both
+			const issues = (result.error as any).issues ?? (result.error as any).errors ?? [];
+			const errors = issues.map((e: any) => ({
+				field: (e.path ?? []).join("."),
 				message: e.message,
 			}));
 
@@ -32,20 +25,19 @@ export const validate =
 			return;
 		}
 
-		// Replace req.body with the parsed (and coerced) data
 		req.body = result.data;
 		next();
 	};
 
-/** Validate query params instead of body */
 export const validateQuery =
 	(schema: ZodSchema) =>
 	(req: Request, res: Response, next: NextFunction): void => {
 		const result = schema.safeParse(req.query);
 
 		if (!result.success) {
-			const errors = (result.error as ZodError).errors.map((e) => ({
-				field: e.path.join("."),
+			const issues = (result.error as any).issues ?? (result.error as any).errors ?? [];
+			const errors = issues.map((e: any) => ({
+				field: (e.path ?? []).join("."),
 				message: e.message,
 			}));
 

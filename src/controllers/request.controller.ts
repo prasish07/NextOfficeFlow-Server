@@ -410,7 +410,7 @@ export const deleteRequest = async (req: Request, res: Response) => {
 		);
 	}
 
-	const deleted = await Requests.findByIdAndDelete(requestId);
+	const deleted = await Requests.findOneAndDelete({ _id: requestId });
 
 	if (!deleted) {
 		throw new customAPIErrors("Request not found during deletion", StatusCodes.NOT_FOUND);

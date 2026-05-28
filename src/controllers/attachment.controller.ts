@@ -37,7 +37,7 @@ export const deleteAttachment = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Attachment Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const attachment = await Attachment.findByIdAndDelete(attachmentId);
+	const attachment = await Attachment.findOneAndDelete({ _id: attachmentId }) as any | null;
 
 	if (!attachment) {
 		throw new customAPIErrors(

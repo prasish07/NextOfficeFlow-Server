@@ -5,8 +5,8 @@ export const CreateProjectSchema = z.object({
 	description: z.string().min(1, "Description is required"),
 	startDate: z.string().min(1, "Start date is required"),
 	endDate: z.string().min(1, "End date is required"),
-	progress: z.number({ coerce: true }).min(0, "Progress cannot be negative").max(100),
-	estimatedTime: z.number({ coerce: true }).min(0, "Estimated time cannot be negative"),
+	progress: z.number().min(0, "Progress cannot be negative").max(100),
+	estimatedTime: z.number().min(0, "Estimated time cannot be negative"),
 	assigneeId: z.array(z.string()).optional(),
 	status: z.enum(["To-Do", "in-progress", "completed", "cancelled", "overdue"]).optional(),
 });

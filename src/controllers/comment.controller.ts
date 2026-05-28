@@ -36,7 +36,7 @@ export const deleteComment = async (req: Request, res: Response) => {
 		throw new customAPIErrors("Comment Id not found", StatusCodes.NOT_FOUND);
 	}
 
-	const comment = await Comment.findByIdAndDelete(commentID);
+	const comment = await Comment.findOneAndDelete({ _id: commentID });
 
 	if (!comment) {
 		throw new customAPIErrors(
