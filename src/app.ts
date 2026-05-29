@@ -1,3 +1,7 @@
+// Override DNS to use Google DNS — fixes SRV record resolution issues with some routers
+import dns from "dns";
+dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+
 import logger from "./utils/logger";
 import express from "express";
 import "express-async-errors";
