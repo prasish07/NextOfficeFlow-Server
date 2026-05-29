@@ -40,6 +40,7 @@ app.use(
 		origin: [
 			"http://localhost:3000",
 			"http://localhost:5001",
+			"http://100.125.6.60:3000",
 			"https://nextofficeflow.onrender.com",
 		],
 		methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
