@@ -135,12 +135,43 @@
 
 ---
 
+### 2026-05-27 — QUA-001/002/003/004: Folder and file typos fixed
+**What changed:**
+- `src/modals/` renamed to `src/models/`
+- `src/contants/conts.ts` renamed to `src/constants/consts.ts`
+- `src/controllers/calender.controller.ts` → `calendar.controller.ts`
+- `src/routes/calander.ts` → `calendar.ts`
+- All imports updated across the codebase
+
+---
+
+### 2026-05-27 — ARCH: Service layer extracted
+**Files added:** `src/services/auth.service.ts`, `src/services/employee.service.ts`, `src/services/project.service.ts`
+**What changed:** Business logic extracted from controllers into a dedicated service layer. Controllers are now thin HTTP handlers that delegate to services and call `sendSuccess()`/`sendCreated()`.
+
+---
+
+### 2026-05-27 — ARCH: Zod validators added
+**Files added:** `src/validators/auth.validator.ts`, `src/validators/employee.validator.ts`, `src/validators/project.validator.ts`, `src/validators/ticket.validator.ts`, `src/validators/request.validator.ts`
+**Files added:** `src/middleware/validate.ts`
+**What changed:** All request bodies now validated with Zod schemas before controllers run. `validate(schema)` middleware added to all mutating routes.
+
+---
+
+### 2026-05-27 — ARCH: Winston logger added
+**Files added:** `src/utils/logger.ts`, `src/utils/response.ts`
+**What changed:** Replaced all `console.log` calls with structured Winston logger (colorized in dev, JSON in prod). Added `sendSuccess()`, `sendCreated()`, `sendNoContent()` response helpers.
+
+---
+
+### 2026-05-27 — ARCH: TypeScript type improvements
+**Files added:** `src/types/api.ts`, `src/types/roles.ts`, `src/types/express.d.ts`
+**What changed:** Added `UserRole` union type, `ROLES` constants, augmented `Express.Request` with `.user`, added full API response type definitions.
+
+---
+
 ## Pending
 
 Issues still to fix (from 00-overview.md):
-- QUA-001 — `modals/` → `models/` rename
-- QUA-002 — `contants/` → `constants/` rename
-- QUA-003/004 — `calender/calander` → `calendar`
-- QUA-007 — `any` types
-- QUA-008 — Role union types
-- PER-001 to PER-007 — Performance improvements (N+1, pagination, aggregation)
+- QUA-007 — `any` types scattered throughout controllers
+- PER-001 to PER-007 — Performance improvements (N+1 queries, pagination, aggregation)
