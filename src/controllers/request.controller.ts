@@ -3,15 +3,15 @@ import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
 import { config } from "../config/config";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import Employee, { LeaveDetail } from "../modals/employee";
+import User from "../models/user";
+import Employee, { LeaveDetail } from "../models/employee";
 
 import Requests, {
 	Leave,
 	AttendanceRequest,
 	Allowance,
 	Overtime,
-} from "../modals/request";
+} from "../models/request";
 import {
 	createNotification,
 	createNotificationByRole,
@@ -410,7 +410,11 @@ export const deleteRequest = async (req: Request, res: Response) => {
 		);
 	}
 
-	const removeRequest = await Requests.findByIdAndDelete(requestId);
+	const deleted = await Requests.findOneAndDelete({ _id: requestId });
+
+	if (!deleted) {
+		throw new customAPIErrors("Request not found during deletion", StatusCodes.NOT_FOUND);
+	}
 
 	return res.status(StatusCodes.OK).json({
 		message: "Request deleted successfully",

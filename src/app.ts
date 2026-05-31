@@ -1,3 +1,8 @@
+// Override DNS to use Google DNS — fixes SRV record resolution issues with some routers
+import dns from "dns";
+dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+
+import logger from "./utils/logger";
 import express from "express";
 import "express-async-errors";
 import { DbConnect } from "./db/DbConnect.js";
@@ -35,6 +40,7 @@ app.use(
 		origin: [
 			"http://localhost:3000",
 			"http://localhost:5001",
+			"http://100.125.6.60:3000",
 			"https://nextofficeflow.onrender.com",
 		],
 		methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
@@ -58,26 +64,26 @@ app.use(notFound);
 app.use(errorHandler);
 
 cron.schedule("0 22 * * *", async () => {
-	console.log("Running cron job at 10 pm every day");
+	logger.info("Running cron job at 10 pm every day");
 	try {
 		await markAbsentEmployeesForToday();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
 cron.schedule("44 1 * * *", async () => {
-	console.log("Running cron job at 1 am on 1st January every year");
+	logger.info("Running cron job at 1 am on 1st January every year");
 	try {
 		await createLeaveDetailEveryYear();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
 // Cron to notify about project/ticket/employee
 cron.schedule("59 23 * * *", async () => {
-	console.log("Running cron job to check project/ticket/employee status");
+	logger.info("Running cron job to check project/ticket/employee status");
 	try {
 		await autoNotifyPMAdminAndAssigneeEmployeeAboutDueProject();
 		await autoNotifyPMAdminAndAssigneeEmployeeAboutDueProjectOneWeekBefore();
@@ -85,7 +91,7 @@ cron.schedule("59 23 * * *", async () => {
 		await autoNotifyAdminAndAssigneeAboutOverdueTickets();
 		await autoNotifyAdminAndAssigneeAboutDueTicketsOneWeekBefore();
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 });
 
@@ -94,10 +100,10 @@ const start = async () => {
 		// connecting to database
 		await DbConnect(config.mongo.url);
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 	app.listen(port, () => {
-		console.log(`Server is running on port ${port}`);
+		logger.info(`Server is running on port ${port}`);
 	});
 };
 

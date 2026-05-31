@@ -1,62 +1,74 @@
-import Notification from "../modals/notification";
-import User from "../modals/user";
+import Notification from "../models/notification";
+import User from "../models/user";
 
 interface NotificationProps {
 	message: string;
 	link: string;
 	type: string;
-	userId?: string;
+	userId?: any;
 	role?: string;
 }
 
-export const createNotificationAll = async (data: NotificationProps) => {
-	// Props
+/**
+ * Send a notification to every user in the system.
+ */
+export const createNotificationAll = async (
+	data: NotificationProps
+): Promise<void> => {
 	const { message, link, type } = data;
-
 	const users = await User.find({});
 
-	users.map((user) => {
-		const notification = new Notification({
-			userId: user._id,
-			message: message,
-			link: link,
-			type: type,
-			createdAt: new Date(),
-		});
-		notification.save();
-	});
-
-	return users;
+	await Promise.all(
+		users.map(async (user) => {
+			const notification = new Notification({
+				userId: user._id,
+				message,
+				link,
+				type,
+				createdAt: new Date(),
+			});
+			await notification.save();
+		})
+	);
 };
 
-export const createNotification = async (data: NotificationProps) => {
-	// Props
+/**
+ * Send a notification to a specific user by userId.
+ */
+export const createNotification = async (
+	data: NotificationProps
+): Promise<void> => {
 	const { message, link, type, userId } = data;
 
 	const notification = new Notification({
-		userId: userId,
-		message: message,
-		link: link,
-		type: type,
+		userId,
+		message,
+		link,
+		type,
 		createdAt: new Date(),
 	});
-	notification.save();
+	await notification.save();
 };
 
-export const createNotificationByRole = async (data: NotificationProps) => {
-	// Props
+/**
+ * Send a notification to all users that have a specific role.
+ */
+export const createNotificationByRole = async (
+	data: NotificationProps
+): Promise<void> => {
 	const { message, link, type, role } = data;
-
 	const users = await User.find({ role });
 
-	users.map((user) => {
-		const notification = new Notification({
-			userId: user._id,
-			message: message,
-			link: link,
-			type: type,
-			createdAt: new Date(),
-		});
-		notification.save();
-	});
+	await Promise.all(
+		users.map(async (user) => {
+			const notification = new Notification({
+				userId: user._id,
+				message,
+				link,
+				type,
+				createdAt: new Date(),
+			});
+			await notification.save();
+		})
+	);
 };

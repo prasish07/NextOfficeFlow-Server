@@ -1,14 +1,14 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Project from "../modals/project";
-import Ticket from "../modals/ticket";
-import Employee from "../modals/employee";
-import User from "../modals/user";
-import Attendance from "../modals/attendance";
-import { LeaveDetail } from "../modals/employee";
+import Project from "../models/project";
+import Ticket from "../models/ticket";
+import Employee from "../models/employee";
+import User from "../models/user";
+import Attendance from "../models/attendance";
+import { LeaveDetail } from "../models/employee";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import Appraisal from "../modals/appraisal";
+import Appraisal from "../models/appraisal";
 import { createNotification } from "../utils/notification.helper";
 
 export const getEmployeeMeasures = async (req: Request, res: Response) => {

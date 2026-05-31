@@ -6,7 +6,7 @@ import comment from "./comment";
 import attachment from "./attachment";
 import attendance from "./attendance";
 import request from "./request";
-import CalendarEvent from "./calander";
+import CalendarEvent from "./calendar";
 import Appraisal from "./appraisal";
 import Notification from "./notification";
 

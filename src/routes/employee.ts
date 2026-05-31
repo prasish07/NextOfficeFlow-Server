@@ -20,7 +20,7 @@ const router = Router();
 router
 	.route("/employee")
 	.post(validateToken, authorizePermission("HR", "admin"), createEmployee)
-	.get(getAllEmployees);
+	.get(validateToken, getAllEmployees);
 
 router.route("/employee/me/:id?").get(validateToken, getEmployeeByUserId);
 

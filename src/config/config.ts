@@ -17,6 +17,7 @@ const email = process.env.email;
 const password = process.env.password;
 const githubToken = process.env.GITHUB_TOKEN;
 const isProduction = process.env.type === "production";
+const cookieDomain = process.env.COOKIE_DOMAIN;
 
 export const config = {
 	mongo: {
@@ -41,4 +42,5 @@ export const config = {
 	},
 	githubToken,
 	isProduction,
+	cookieDomain,
 };

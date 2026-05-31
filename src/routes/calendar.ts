@@ -15,7 +15,7 @@ import {
 	getEvents,
 	updateEvent,
 	getAllEventsUpcomingTwoMonths,
-} from "../controllers/calender.controller";
+} from "../controllers/calendar.controller";
 
 router
 	.route("/event")

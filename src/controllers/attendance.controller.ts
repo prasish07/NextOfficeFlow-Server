@@ -1,18 +1,25 @@
+import logger from "../utils/logger";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
-import User from "../modals/user";
-import Attendance from "../modals/attendance";
-import Employee from "../modals/employee";
+import User from "../models/user";
+import Attendance from "../models/attendance";
+import Employee from "../models/employee";
 import { createNotification } from "../utils/notification.helper";
+import {
+	OFFICE_START_HOUR,
+	OFFICE_END_HOUR,
+	MAX_BREAK_DURATION_HOURS,
+	MAX_BREAKS_PER_DAY,
+} from "../constants/time";
 
 export const checkIn = async (req: Request, res: Response) => {
 	const user = (req as CustomerRequestInterface).user;
 	const { location, type, lat, lng, checkInTime } = req.body;
 	const checkIn = new Date(checkInTime ?? (new Date() as any));
 
-	const status = checkIn.getHours() > 9 ? "late" : "onTime";
+	const status = checkIn.getHours() > OFFICE_START_HOUR ? "late" : "onTime";
 
 	// Check if an attendance record for the same user and date already exists
 	const existingAttendance = await Attendance.findOne({
@@ -38,7 +45,7 @@ export const checkIn = async (req: Request, res: Response) => {
 		);
 	}
 
-	if (checkIn.getHours() >= 17) {
+	if (checkIn.getHours() >= OFFICE_END_HOUR) {
 		throw new customAPIErrors(
 			"You can't check in after 5 PM",
 			StatusCodes.BAD_REQUEST
@@ -82,7 +89,7 @@ export const breakManagement = async (req: Request, res: Response) => {
 	const { breakIn, breakOut } = req.body;
 	const checkIn = new Date();
 
-	const status = checkIn.getHours() >= 9 ? "late" : "onTime";
+	const status = checkIn.getHours() >= OFFICE_START_HOUR ? "late" : "onTime";
 
 	// Check if an attendance record for the same user and date already exists
 	const existingAttendance = await Attendance.findOne({
@@ -130,7 +137,7 @@ export const breakManagement = async (req: Request, res: Response) => {
 
 	const diffHours = diffMilliseconds / (1000 * 60 * 60);
 
-	if (diffHours > 1) {
+	if (diffHours > MAX_BREAK_DURATION_HOURS) {
 		throw new customAPIErrors(
 			"Break can't be longer than 1 hour",
 			StatusCodes.BAD_REQUEST
@@ -158,7 +165,7 @@ export const breakManagement = async (req: Request, res: Response) => {
 		);
 	}
 
-	if (existingAttendance.breaks.length >= 4) {
+	if (existingAttendance.breaks.length >= MAX_BREAKS_PER_DAY) {
 		throw new customAPIErrors(
 			"You have already taken 4 breaks",
 			StatusCodes.BAD_REQUEST
@@ -209,8 +216,8 @@ export const checkOut = async (req: Request, res: Response) => {
 
 	attendance.checkOut = new Date().toISOString();
 
-	const isOvertime = checkOut.getHours() >= 17;
-	const status = checkOut.getHours() < 17 ? "early" : "onTime";
+	const isOvertime = checkOut.getHours() >= OFFICE_END_HOUR;
+	const status = checkOut.getHours() < OFFICE_END_HOUR ? "early" : "onTime";
 	attendance.overtime = isOvertime;
 	attendance.checkOutStatus = status;
 
@@ -256,8 +263,6 @@ export const getAllTimeAttendance = async (req: Request, res: Response) => {
 	if (overtime === "true") {
 		filter.overtime = true;
 	}
-
-	const totalAttendance = await Attendance.find();
 
 	const allTimeAttendance = await Attendance.find(filter).sort({ date: -1 });
 
@@ -359,16 +364,16 @@ export const manualAttendance = async (req: Request, res: Response) => {
 	if (details.checkIn) {
 		const checkIn = new Date(details.checkIn);
 		let status;
-		if (checkIn.getHours() <= 9) {
+		if (checkIn.getHours() <= OFFICE_START_HOUR) {
 			status = "onTime";
-		} else if (checkIn.getHours() > 9 && checkIn.getHours() < 17) {
+		} else if (checkIn.getHours() > OFFICE_START_HOUR && checkIn.getHours() < OFFICE_END_HOUR) {
 			status = "late";
 		} else {
 			status = "N/A";
 		}
 		details.checkInStatus = status;
 
-		if (checkIn.getHours() >= 17) {
+		if (checkIn.getHours() >= OFFICE_END_HOUR) {
 			throw new customAPIErrors(
 				"You can't check in after 5 PM",
 				StatusCodes.BAD_REQUEST
@@ -379,15 +384,15 @@ export const manualAttendance = async (req: Request, res: Response) => {
 	if (details.checkOut) {
 		const checkOut = new Date(details.checkOut);
 		let status;
-		if (checkOut.getHours() < 17) {
+		if (checkOut.getHours() < OFFICE_END_HOUR) {
 			status = "early";
-		} else if (checkOut.getHours() >= 17) {
+		} else if (checkOut.getHours() >= OFFICE_END_HOUR) {
 			status = "onTime";
 		} else {
 			status = "N/A";
 		}
 		details.checkOutStatus = status;
-		details.overtime = checkOut.getHours() > 17;
+		details.overtime = checkOut.getHours() > OFFICE_END_HOUR;
 
 		if (!details.checkIn) {
 			throw new customAPIErrors(
@@ -567,7 +572,7 @@ export const markAbsentEmployeesForToday = async () => {
 		const dayOfWeek = currentDay.getDay();
 
 		if (dayOfWeek === 0 || dayOfWeek === 6) {
-			console.log("It is a weekend. Skipping making absent for today");
+			logger.info("It is a weekend. Skipping making absent for today");
 			return;
 		}
 
@@ -578,41 +583,54 @@ export const markAbsentEmployeesForToday = async () => {
 			(employee: any) => employee.userId.role === "employee"
 		);
 
+		// Build start/end of TODAY (midnight boundaries) for the date query
+		const startOfToday = new Date(
+			currentDay.getFullYear(),
+			currentDay.getMonth(),
+			currentDay.getDate()
+		);
+		const startOfTomorrow = new Date(
+			currentDay.getFullYear(),
+			currentDay.getMonth(),
+			currentDay.getDate() + 1
+		);
+
 		// Iterate through each employee and check if they have a check-in for today
 		await Promise.all(
 			allEmployees.map(async (employee) => {
 				const employeeCheckInRecord = await Attendance.findOne({
-					userId: employee.userId,
+					userId: (employee.userId as any)._id ?? employee.userId,
 					date: {
-						$gte: new Date(currentDay),
-						$lt: new Date(
-							new Date(currentDay).setDate(new Date(currentDay).getDate() + 1)
-						),
+						$gte: startOfToday,
+						$lt: startOfTomorrow,
 					},
 				});
 
 				if (!employeeCheckInRecord) {
+					// Safely extract the userId (handles both populated and non-populated)
+					const userId = (employee.userId as any)?._id ?? employee.userId;
+
 					// If no check-in record, mark the employee as absent
 					const attendance = new Attendance({
-						userId: employee.userId,
-						date: new Date(currentDay),
+						userId,
+						date: startOfToday,
 						status: "absent",
 					});
 
 					await attendance.save();
 
 					// Send a notification to the employee
-					createNotification({
+					await createNotification({
 						message: `You have been marked as absent for today. Please contact your manager if this is a mistake.`,
 						link: `/employee/my-profile`,
 						type: "attendance",
-						userId: employee.userId,
+						userId,
 					});
 				}
 			})
 		);
 	} catch (error) {
-		console.log(error);
+		logger.info(error);
 	}
 };
 
@@ -673,10 +691,10 @@ export const updateAttendance = async (req: Request, res: Response) => {
 
 	if (details.checkIn) {
 		const checkIn = new Date(details.checkIn);
-		const status = checkIn.getHours() >= 9 ? "late" : "onTime";
+		const status = checkIn.getHours() >= OFFICE_START_HOUR ? "late" : "onTime";
 		details.checkInStatus = status;
 
-		if (checkIn.getHours() >= 17) {
+		if (checkIn.getHours() >= OFFICE_END_HOUR) {
 			throw new customAPIErrors(
 				"You can't check in after 5 PM",
 				StatusCodes.BAD_REQUEST
@@ -686,9 +704,9 @@ export const updateAttendance = async (req: Request, res: Response) => {
 
 	if (details.checkOut) {
 		const checkOut = new Date(details.checkOut);
-		const status = checkOut.getHours() < 17 ? "early" : "onTime";
+		const status = checkOut.getHours() < OFFICE_END_HOUR ? "early" : "onTime";
 		details.checkOutStatus = status;
-		details.overtime = checkOut.getHours() >= 17;
+		details.overtime = checkOut.getHours() >= OFFICE_END_HOUR;
 
 		if (!details.checkIn) {
 			throw new customAPIErrors(

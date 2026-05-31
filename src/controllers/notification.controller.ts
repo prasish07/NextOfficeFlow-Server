@@ -1,8 +1,8 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import customAPIErrors from "../errors/customError";
-import Notification from "../modals/notification";
-import User from "../modals/user";
+import Notification from "../models/notification";
+import User from "../models/user";
 import { CustomerRequestInterface } from "../middleware/auth.middleware";
 import { createNotificationAll } from "../utils/notification.helper";
 
@@ -63,19 +63,12 @@ export const markAllAsRead = async (req: Request, res: Response) => {
 export const createNotification = async (req: Request, res: Response) => {
 	const { userId, message, link, type } = req.body;
 
-	const notification = await createNotificationAll({
+	await createNotificationAll({
 		userId,
 		message,
 		link,
 		type,
 	});
-
-	if (!notification) {
-		throw new customAPIErrors(
-			"Notification not created",
-			StatusCodes.BAD_REQUEST
-		);
-	}
 
 	return res.status(StatusCodes.OK).json({ message: "Notification created" });
 };
