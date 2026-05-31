@@ -308,25 +308,24 @@ export const getUserInformation = async (req: Request, res: Response) => {
 		(userInfo.userId as any).role === "employee" ||
 		(userInfo.userId as any).role === "project manager"
 	) {
-		const leaveDetail = await LeaveDetail.findOne({
+		let leaveDetail = await LeaveDetail.findOne({
 			userId: userId,
 			year: currentYear,
 		});
 
 		if (!leaveDetail) {
-			throw new customAPIErrors(
-				"Leave details not found",
-				StatusCodes.NOT_FOUND
-			);
+			await createLeaveDetails(userId);
+			leaveDetail = await LeaveDetail.findOne({ userId, year: currentYear });
 		}
+
 		return res.status(StatusCodes.OK).json({
 			message: "User found",
 			data: {
 				...userInfo.toObject(),
-				totalPaidLeaveTaken: leaveDetail.totalPaidLeaveTaken,
-				availableLeaves: leaveDetail.availableLeaves,
-				leavesTaken: leaveDetail.leavesTaken,
-				totalUnpaidLeaveTaken: leaveDetail.totalUnpaidLeaveTaken,
+				totalPaidLeaveTaken: leaveDetail?.totalPaidLeaveTaken ?? 0,
+				availableLeaves: leaveDetail?.availableLeaves ?? 0,
+				leavesTaken: leaveDetail?.leavesTaken ?? 0,
+				totalUnpaidLeaveTaken: leaveDetail?.totalUnpaidLeaveTaken ?? 0,
 			},
 		});
 	}
